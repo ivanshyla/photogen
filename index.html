@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Фото клинера — униформа и портрет</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0f0f12;
+        --surface: #1a1a1f;
+        --border: #2d2d35;
+        --text: #e8e8ec;
+        --muted: #8888a0;
+        --accent: #5b8def;
+        --accent-hover: #7aa3f5;
+        --success: #4ade80;
+        --error: #f87171;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Manrope", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2rem 1rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 0.95rem;
+        margin-bottom: 2rem;
+      }
+      .flow {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        max-width: 520px;
+        width: 100%;
+      }
+      .zone {
+        border: 2px dashed var(--border);
+        border-radius: 12px;
+        padding: 2rem;
+        text-align: center;
+        background: var(--surface);
+        transition: border-color 0.2s, background 0.2s;
+      }
+      .zone.dragover { border-color: var(--accent); background: rgba(91, 141, 239, 0.06); }
+      .zone.has-file { border-style: solid; border-color: var(--success); }
+      .zone input { display: none; }
+      .zone label {
+        cursor: pointer;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .zone label:hover { color: var(--accent-hover); }
+      .preview-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+      .preview-box {
+        background: var(--surface);
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+      }
+      .preview-box h3 {
+        margin: 0;
+        padding: 0.6rem 0.8rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      .preview-box img {
+        width: 100%;
+        aspect-ratio: 3/4;
+        object-fit: cover;
+        display: block;
+      }
+      .preview-box .placeholder {
+        aspect-ratio: 3/4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      button.primary {
+        width: 100%;
+        padding: 0.9rem 1.2rem;
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #fff;
+        background: var(--accent);
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+      button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+      .status {
+        min-height: 1.2rem;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      .status.error { color: var(--error); }
+      .status.success { color: var(--success); }
+      .embed-note {
+        margin-top: 2rem;
+        padding: 1rem;
+        background: var(--surface);
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        font-size: 0.85rem;
+        color: var(--muted);
+        max-width: 520px;
+      }
+      .embed-note code { background: var(--bg); padding: 0.2em 0.4em; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>Фото для регистрации клинера</h1>
+    <p class="sub">Загрузите фото — мы приведём его к единому виду: поза, кожа, униформа.</p>
+
+    <div class="flow">
+      <div class="zone" id="zone">
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+        <label for="file">Выберите фото или перетащите сюда</label>
+        <p id="filename" style="margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--muted);"></p>
+      </div>
+
+      <div class="preview-row">
+        <div class="preview-box">
+          <h3>Исходное</h3>
+          <div class="placeholder" id="origPlaceholder">—</div>
+          <img id="origImg" alt="" style="display: none;" />
+        </div>
+        <div class="preview-box">
+          <h3>После обработки</h3>
+          <div class="placeholder" id="resultPlaceholder">—</div>
+          <img id="resultImg" alt="" style="display: none;" />
+        </div>
+      </div>
+
+      <button type="button" class="primary" id="btn" disabled>Обработать фото</button>
+      <p class="status" id="status"></p>
+    </div>
+
+    <div class="embed-note">
+      <strong>Встройка в CRM:</strong> тот же API <code>POST /api/process-photo</code> (form-data, поле <code>photo</code>).
+      Можно открыть эту страницу в iframe или подставить свой URL бэкенда в переменную <code>API_BASE</code> в скрипте.
+    </div>
+
+    <script>
+      const API_BASE = ""; // или "https://ваш-бэкенд" при встройке в CRM
+      const zone = document.getElementById("zone");
+      const fileInput = document.getElementById("file");
+      const filenameEl = document.getElementById("filename");
+      const origPlaceholder = document.getElementById("origPlaceholder");
+      const origImg = document.getElementById("origImg");
+      const resultPlaceholder = document.getElementById("resultPlaceholder");
+      const resultImg = document.getElementById("resultImg");
+      const btn = document.getElementById("btn");
+      const statusEl = document.getElementById("status");
+
+      let selectedFile = null;
+
+      function setStatus(msg, type = "") {
+        statusEl.textContent = msg;
+        statusEl.className = "status " + type;
+      }
+
+      function showOriginal(file) {
+        const url = URL.createObjectURL(file);
+        origImg.src = url;
+        origImg.style.display = "block";
+        origPlaceholder.style.display = "none";
+      }
+
+      function clearResult() {
+        resultImg.src = "";
+        resultImg.style.display = "none";
+        resultPlaceholder.style.display = "flex";
+        resultPlaceholder.textContent = "—";
+      }
+
+      zone.addEventListener("click", () => fileInput.click());
+      zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("dragover"); });
+      zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+      zone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        zone.classList.remove("dragover");
+        const f = e.dataTransfer?.files?.[0];
+        if (f && f.type.startsWith("image/")) setFile(f);
+      });
+
+      fileInput.addEventListener("change", () => {
+        const f = fileInput.files?.[0];
+        if (f) setFile(f);
+      });
+
+      function setFile(file) {
+        selectedFile = file;
+        filenameEl.textContent = file.name;
+        zone.classList.add("has-file");
+        showOriginal(file);
+        clearResult();
+        setStatus("");
+        btn.disabled = false;
+      }
+
+      btn.addEventListener("click", async () => {
+        if (!selectedFile) return;
+        btn.disabled = true;
+        setStatus("Обработка…");
+        clearResult();
+        const form = new FormData();
+        form.append("photo", selectedFile);
+        try {
+          const r = await fetch(API_BASE + "/api/process-photo", {
+            method: "POST",
+            body: form,
+          });
+          if (!r.ok) {
+            const err = await r.json().catch(() => ({}));
+            throw new Error(err.error || r.statusText);
+          }
+          const blob = await r.blob();
+          const url = URL.createObjectURL(blob);
+          resultImg.src = url;
+          resultImg.style.display = "block";
+          resultPlaceholder.style.display = "none";
+          setStatus("Готово", "success");
+        } catch (e) {
+          setStatus(e.message || "Ошибка запроса", "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
